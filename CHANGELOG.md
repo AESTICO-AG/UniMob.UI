@@ -259,3 +259,8 @@ Every entry in this section is a breaking change.
   meshes and leaves the glyphs inside them, and its scale update re-attaches them as they are,
   guarded only by the parse buffer starting with a terminator, which a styled string never does.
   `UniMobTextMeshProBehaviour.ClearMesh` now discards the geometry as well.
+- A `Text` whose style nests another `<style>` could show that tag as literal text, and lose the
+  nested style, when its view had last shown a text cut off by Ellipsis or Truncate inside
+  `<noparse>`. TextMeshPro leaves its no-parse flag set after such a cut, and the next parse applies
+  the text style before clearing it. `UniMobTextMeshProBehaviour` now clears the flag after every
+  layout pass, which also covers the shared text measurers.
