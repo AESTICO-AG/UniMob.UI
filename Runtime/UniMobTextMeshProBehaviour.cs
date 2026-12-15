@@ -42,5 +42,18 @@ namespace UniMob.UI
             base.ClearMesh();
             m_textInfo?.ClearMeshInfo(true);
         }
+
+        /// <summary>
+        ///     Lays the text out, and leaves no unclosed <c>&lt;noparse&gt;</c> behind for the next
+        ///     text this component shows.
+        /// </summary>
+        protected override void GenerateTextMesh()
+        {
+            base.GenerateTextMesh();
+
+            // A text cut off inside <noparse> leaves the flag set, and the next parse applies the
+            // text style before clearing it, so a <style> nested in that style is drawn as literal text.
+            tag_NoParsing = false;
+        }
     }
 }
