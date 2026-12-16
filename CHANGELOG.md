@@ -176,6 +176,12 @@ Every entry in this section is a breaking change.
 
 ### Fixed
 
+- `UniMobDeviceState.SafeArea` kept the padding converted with the canvas scale of the frame the
+  screen changed on. A script that retunes the `CanvasScaler` after a turn (switching
+  `matchWidthOrHeight` between portrait and landscape) runs after the zone's tickers, so the padding
+  was converted with the old match and never again: on a 2424x1080 landscape screen the safe-area
+  inset came out about 6% too wide until the next turn. The padding is now converted again whenever
+  `Scale` changes.
 - An `AnchoredBox` child opening east or west of its anchor (`FlipToFit` horizontal, keep-inside on,
   `TargetAnchor` and `ChildAnchor` on opposite vertical edges) was offered the whole frame's width,
   so one too wide for either side was slid back inside over the anchor it points at. It is now

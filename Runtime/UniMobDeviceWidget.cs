@@ -14,6 +14,9 @@ namespace UniMob.UI
         public Widget Child { get; }
         public GameObject Root { get; }
 
+        /// <summary>The screen the state measures. Unity's own unless a test replaces it.</summary>
+        internal IDeviceScreen DeviceScreen { get; init; } = UnityDeviceScreen.Instance;
+
         public override State CreateState() => new UniMobDeviceState();
     }
 
@@ -54,11 +57,20 @@ namespace UniMob.UI
         // The delta is unused: this ticker polls Screen, which changes on its own schedule.
         private void Tick(float deltaTime)
         {
-            if (GetScale() is var scale && Scale != scale)
+            var scale = GetScale();
+            var scaleChanged = Scale != scale;
+            if (scaleChanged)
             {
                 Scale = scale;
             }
-            if (!GetFullArea().Equals(_lastFullArea) || !GetSafeArea().Equals(_lastSafeArea))
+
+            // The padding is converted with the scale, and the scale can settle frames after the screen
+            // turned (a script that retunes the CanvasScaler may run after this ticker).
+            if (
+                scaleChanged
+                || !GetFullArea().Equals(_lastFullArea)
+                || !GetSafeArea().Equals(_lastSafeArea)
+            )
             {
                 RefreshSafeArea();
             }
@@ -109,10 +121,11 @@ namespace UniMob.UI
                 return 1f;
             }
 
-            var screen = new Vector2(Screen.width, Screen.height);
+            var deviceScreen = Widget.DeviceScreen;
+            var screen = new Vector2(deviceScreen.Width, deviceScreen.Height);
             var reference = _canvasScaler.referenceResolution;
             var referenceDpi = _canvasScaler.fallbackScreenDPI;
-            var dpiScale = referenceDpi / Screen.dpi;
+            var dpiScale = referenceDpi / deviceScreen.Dpi;
 
             var scale = _canvasScaler.screenMatchMode switch
             {
@@ -133,14 +146,15 @@ namespace UniMob.UI
             return scale;
         }
 
-        private static RectInt GetFullArea()
+        private RectInt GetFullArea()
         {
-            return new RectInt(0, 0, Screen.width, Screen.height);
+            var deviceScreen = Widget.DeviceScreen;
+            return new RectInt(0, 0, deviceScreen.Width, deviceScreen.Height);
         }
 
-        private static RectInt GetSafeArea()
+        private RectInt GetSafeArea()
         {
-            var area = Screen.safeArea;
+            var area = Widget.DeviceScreen.SafeArea;
             return new RectInt((int)area.x, (int)area.y, (int)area.width, (int)area.height);
         }
 
@@ -148,5 +162,26 @@ namespace UniMob.UI
         {
             return context.AncestorStateOfType<UniMobDeviceState>();
         }
+    }
+
+    /// <summary>The screen measurements <see cref="UniMobDeviceState"/> reads every frame.</summary>
+    internal interface IDeviceScreen
+    {
+        int Width { get; }
+        int Height { get; }
+        float Dpi { get; }
+        Rect SafeArea { get; }
+    }
+
+    internal sealed class UnityDeviceScreen : IDeviceScreen
+    {
+        public static readonly UnityDeviceScreen Instance = new UnityDeviceScreen();
+
+        private UnityDeviceScreen() { }
+
+        public int Width => Screen.width;
+        public int Height => Screen.height;
+        public float Dpi => Screen.dpi;
+        public Rect SafeArea => Screen.safeArea;
     }
 }
